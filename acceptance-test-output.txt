@@ -142,7 +142,7 @@ X3  | expected: monthly room-night overlap counted (2 nights in March) | actual:
 [EMAIL] regular@example.com | CONFIRMED
 [AUDIT] Booking #1 CONFIRMED | payment via GlobalPay
 [AUDIT] Payment provider set to PayFast
-[GlobalPay] refunded 174.00 for GP-2021934733957
+[GlobalPay] refunded 174.00 for GP-2165711132302
 [EMAIL] regular@example.com | CANCELLED
 [AUDIT] Booking #1 CANCELLED | refund 174.00
 X4  | expected: refund uses original GlobalPay adapter     | actual: originalProvider=GlobalPay; refund=174.00              | PASS
