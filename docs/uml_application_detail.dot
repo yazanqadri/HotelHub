@@ -1,0 +1,21 @@
+digraph AppDetail {
+ graph [rankdir=LR, bgcolor="white", splines=ortho, nodesep=0.28, ranksep=0.48, fontname="DejaVu Sans", labelloc=t, label="HotelHub Application Services, Repositories and Commands"];
+ node [shape=record, style="rounded,filled", fillcolor="#f8fafc", color="#475569", fontname="DejaVu Sans", fontsize=8, margin="0.06,0.04"];
+ edge [color="#64748b", arrowsize=0.65, fontname="DejaVu Sans", fontsize=8];
+ Service [label="{HotelService|-bookings: BookingRepository\l-rooms: RoomRepository\l-housekeeping: HousekeepingRepository\l-clock: Clock\l-events: EventBus\l-gateways: GatewayRegistry\l-pricing: PricingStrategy\l-refunds: RefundStrategy|+create(builder): Booking\l+pay(booking): void\l+checkIn(booking): void\l+checkOut(booking): void\l+cancel(booking): void\l+noShow(booking): void\l+cleanRoom(roomNo): void\l}"];
+ BookingRepo [label="{BookingRepository interface|+save(booking)\l+find(id)\l+all()\l+remove(id)\l}"];
+ RoomRepo [label="{RoomRepository interface|+all()\l+byNumber(no)\l}"];
+ TaskRepo [label="{HousekeepingRepository interface|+save(task)\l+pendingForRoom(no)\l+all()\l+removeForBooking(id)\l}"];
+ Pricing [label="{PricingStrategy Strategy|+total(subtotal, guest, dates): Money\l}"];
+ Refund [label="{RefundStrategy Strategy|+refund(paid, guest, days): Money\l}"];
+ Gateway [label="{GatewayRegistry|+byName(name): PaymentGateway\l}"];
+ EventBus [label="{EventBus Observer Subject|+subscribe(observer)\l+publish(event)\l}"];
+ Command [label="{Command interface|+execute(): void\l+undo(): void\l}"];
+ History [label="{CommandHistory Invoker|-undoStack: Deque of Command\l-redoStack: Deque of Command|+execute(command)\l+undo()\l+redo()\l}"];
+ Cmds [label="{Commands Concrete Commands|CreateBookingCommand\lCheckInCommand\lCheckOutCommand\lCancelBookingCommand}"];
+ Report [label="{MonthlyReport|+generate(month): Report\l+export(report, path): void\l}"];
+ UI [label="{ConsoleApp|+run(): void\l-Receptionist menu\l-Housekeeping menu\l-Manager menu\l}"];
+ Service -> BookingRepo; Service -> RoomRepo; Service -> TaskRepo; Service -> Pricing; Service -> Refund; Service -> Gateway; Service -> EventBus;
+ History -> Command [label="stores 0..*"]; Cmds -> Command [arrowhead=empty]; Cmds -> Service;
+ Report -> BookingRepo; Report -> RoomRepo; UI -> Service; UI -> History; UI -> Report;
+}

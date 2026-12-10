@@ -1,0 +1,163 @@
+@startuml HotelHub-Domain
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+package "com.hotelhub.domain (nested in Domain.java)" {
+  class Domain <<utility holder>>
+  class "Domain.Money" as Money <<immutable value object>> {
+    -amount: BigDecimal
+    +of(value: String): Money
+    +of(value: BigDecimal): Money
+    +add(other: Money): Money
+    +toString(): String
+  }
+  class "Domain.Email" as Email <<immutable value object>> {
+    -value: String
+    +toString(): String
+  }
+  class "Domain.DateRange" as DateRange <<immutable value object>> {
+    -checkIn: LocalDate
+    -checkOut: LocalDate
+    +nights(): long
+    +overlaps(other): boolean
+    +nightsWithin(period): long
+  }
+  class "Domain.Guest" as Guest {
+    -name: String
+    -email: Email
+    -phone: Optional<String>
+    -membership: Membership
+  }
+  abstract class "Domain.Room" as Room {
+    -number: int
+    -status: RoomStatus
+    +number(): int
+    +status(): RoomStatus
+    +markOccupied(): void
+    +markDirty(): void
+    +markAvailable(): void
+    +isUnderMaintenance(): boolean
+    +canCheckIn(): boolean
+    +typeName(): String
+    +nightlyCharge(): BigDecimal
+    +oneTimeCharge(): BigDecimal
+  }
+  class "Domain.SingleRoom" as SingleRoom {
+    +typeName(): String
+    +nightlyCharge(): BigDecimal
+  }
+  class "Domain.DoubleRoom" as DoubleRoom {
+    +typeName(): String
+    +nightlyCharge(): BigDecimal
+  }
+  class "Domain.SuiteRoom" as SuiteRoom {
+    +typeName(): String
+    +nightlyCharge(): BigDecimal
+    +oneTimeCharge(): BigDecimal
+  }
+  class "Domain.Booking" as Booking {
+    -id: long
+    -guest: Guest
+    -room: Room
+    -dates: DateRange
+    -total: Money
+    -pricingPolicy: String
+    -extras: Set<String>
+    -specialRequests: String
+    -state: BookingState
+    -originalProvider: PaymentGateway
+    -transactionReference: String
+    -refund: Money
+    +require(action): void
+    +transition(next): void
+    +recordPayment(provider, reference): void
+    +recordRefund(amount): void
+  }
+  class "Domain.BookingBuilder" as BookingBuilder <<Builder>> {
+    -guest: Guest
+    -room: Room
+    -checkIn: LocalDate
+    -checkOut: LocalDate
+    -extraBed: boolean
+    -airportPickup: boolean
+    -lateCheckout: boolean
+    -specialRequests: String
+    +guest(value): BookingBuilder
+    +room(value): BookingBuilder
+    +dates(in, out): BookingBuilder
+    +extraBed(): BookingBuilder
+    +airportPickup(): BookingBuilder
+    +lateCheckout(): BookingBuilder
+    +specialRequests(value): BookingBuilder
+    +build(): BookingDraft
+  }
+  class "Domain.BookingDraft" as BookingDraft <<record>> {
+    +guest: Guest
+    +room: Room
+    +dates: DateRange
+    +extraBed: boolean
+    +airportPickup: boolean
+    +lateCheckout: boolean
+    +extras: Set<String>
+    +specialRequests: String
+  }
+  interface "Domain.BookingState" as BookingState <<State>> {
+    +status(): BookingStatus
+    +next(action, previousStatus): BookingStatus
+    +allows(action): boolean
+    +reservesRoom(): boolean
+    +cancellationIsUnpaid(): boolean
+    +includedInRevenue(): boolean
+    +includedInOccupancy(): boolean
+  }
+  class "Domain.PendingState" as PendingState { +status(): BookingStatus +next(action, previous): BookingStatus }
+  class "Domain.ConfirmedState" as ConfirmedState { +status(): BookingStatus +next(action, previous): BookingStatus }
+  class "Domain.CheckedInState" as CheckedInState { +status(): BookingStatus +next(action, previous): BookingStatus }
+  class "Domain.CheckedOutState" as CheckedOutState { +status(): BookingStatus +next(action, previous): BookingStatus }
+  class "Domain.CancelledState" as CancelledState { -previousStatus: BookingStatus +next(action, previous): BookingStatus }
+  class "Domain.NoShowState" as NoShowState { +status(): BookingStatus +next(action, previous): BookingStatus }
+  enum "Domain.Membership" as Membership { REGULAR; SILVER; GOLD }
+  enum "Domain.RoomStatus" as RoomStatus { AVAILABLE; OCCUPIED; DIRTY; MAINTENANCE }
+  enum "Domain.BookingStatus" as BookingStatus { PENDING; CONFIRMED; CHECKED_IN; CHECKED_OUT; CANCELLED; NO_SHOW }
+  enum "Domain.BookingAction" as BookingAction { PAY; CHECK_IN; CHECK_OUT; CANCEL; NO_SHOW; UNDO_CHECK_IN; UNDO_CHECK_OUT; UNDO_CANCEL; REMOVE_PENDING }
+  class "Domain.HotelHubException" as HotelHubException
+  class "Domain.InvalidEmailException" as InvalidEmailException
+  class "Domain.InvalidDateRangeException" as InvalidDateRangeException
+  class "Domain.RoomNotAvailableException" as RoomNotAvailableException
+  class "Domain.InvalidStateTransitionException" as InvalidStateTransitionException
+  class "Domain.BookingNotFoundException" as BookingNotFoundException
+  class "Domain.HousekeepingTaskNotFoundException" as HousekeepingTaskNotFoundException
+}
+Room <|-- SingleRoom
+Room <|-- DoubleRoom
+Room <|-- SuiteRoom
+BookingState <|.. PendingState
+BookingState <|.. ConfirmedState
+BookingState <|.. CheckedInState
+BookingState <|.. CheckedOutState
+BookingState <|.. CancelledState
+BookingState <|.. NoShowState
+Booking *-- BookingState
+Booking --> "1" Guest
+Guest "1" <-- "0..*" Booking : booking history
+Booking --> "1" Room
+Room "1" <-- "0..*" Booking : reservations over time
+Booking *-- "1" DateRange
+Booking *-- "1" Money : total / refund
+Booking --> "0..1" PaymentGateway : original payment provider
+Guest *-- "1" Email
+Guest --> "1" Membership
+Room --> "1" RoomStatus
+Booking --> "1" BookingStatus : derived from active state
+Booking ..> BookingAction
+BookingState ..> BookingAction
+BookingBuilder ..> BookingDraft
+BookingBuilder ..> Booking
+interface PaymentGateway <<Adapter Target>>
+HotelHubException <|-- InvalidEmailException
+HotelHubException <|-- InvalidDateRangeException
+HotelHubException <|-- RoomNotAvailableException
+HotelHubException <|-- InvalidStateTransitionException
+HotelHubException <|-- BookingNotFoundException
+HotelHubException <|-- HousekeepingTaskNotFoundException
+@enduml

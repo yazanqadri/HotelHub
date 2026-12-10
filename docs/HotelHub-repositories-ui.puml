@@ -1,0 +1,52 @@
+@startuml HotelHub-Repositories-UI
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+package "com.hotelhub.repository" {
+ class Repositories <<utility holder>>
+ interface BookingRepository { +save(booking): void +find(id): Optional<Booking> +all(): List<Booking> +remove(id): void }
+ class InMemoryBookingRepository { -data: Map<Long,Booking> +save(booking): void +find(id): Optional<Booking> +all(): List<Booking> +remove(id): void }
+ interface RoomRepository { +all(): List<Room> +byNumber(no): Optional<Room> }
+ class InMemoryRoomRepository { -rooms: Map<Integer,Room> +InMemoryRoomRepository(rooms) +all(): List<Room> +byNumber(no): Optional<Room> }
+ interface HousekeepingRepository { +save(task): void +pendingForRoom(no): Optional<HousekeepingTask> +all(): List<HousekeepingTask> +removeForBooking(id): void }
+ class InMemoryHousekeepingRepository { -tasks: List<HousekeepingTask> +save(task): void +pendingForRoom(no): Optional<HousekeepingTask> +all(): List<HousekeepingTask> +removeForBooking(id): void }
+ class HousekeepingTask { -roomNumber: int -bookingId: long -status: TaskStatus +roomNumber(): int +bookingId(): long +status(): TaskStatus +complete(): void }
+ enum TaskStatus { PENDING; COMPLETED }
+}
+package "com.hotelhub.service" {
+ class HotelService { -bookings: BookingRepository -rooms: RoomRepository -housekeeping: HousekeepingRepository -clock: Clock -events: EventBus -audit: AuditObserver -gateways: GatewayRegistry -pricing: PricingStrategy -refunds: RefundStrategy -selectedGateway: PaymentGateway +create(builder): Booking +pay(booking): void +checkIn(booking): void +checkOut(booking): void +cancel(booking): void +noShow(booking): void +cleanRoom(roomNo): void +find(id): Booking +selectPricing(strategy): void +selectGateway(name): void }
+}
+package "com.hotelhub.report" {
+ class MonthlyReport { -bookings: BookingRepository -rooms: RoomRepository +generate(month): Report +export(report, path): void }
+ class "MonthlyReport.Report" as Report <<record>> { +month: YearMonth +roomNights: long +capacityRoomNights: long +occupancyPercent: BigDecimal +revenue: Money +asText(): String }
+}
+package "com.hotelhub.ui" {
+ class ConsoleApp { -service: HotelService -audit: AuditObserver -input: Scanner -history: CommandHistory +run(): void }
+}
+package "com.hotelhub" {
+ class Main <<Composition Root>> { +createContext(rooms, clock): Context +loadRooms(file): List<Room> +main(args): void }
+ class "Main.Context" as MainContext <<record>> { +service: HotelService +email: EmailObserver +sms: SmsObserver +audit: AuditObserver +housekeeping: InMemoryHousekeepingRepository }
+ class AcceptanceRunner { +runAll(): int }
+ class AcceptanceRunnerMain { +main(args): void }
+}
+BookingRepository <|.. InMemoryBookingRepository
+RoomRepository <|.. InMemoryRoomRepository
+HousekeepingRepository <|.. InMemoryHousekeepingRepository
+InMemoryBookingRepository o-- "0..*" Booking
+InMemoryRoomRepository o-- "1..*" Room
+InMemoryHousekeepingRepository o-- "0..*" HousekeepingTask
+HousekeepingTask --> TaskStatus
+HotelService --> BookingRepository
+HotelService --> RoomRepository
+HotelService --> HousekeepingRepository
+MonthlyReport --> BookingRepository
+MonthlyReport --> RoomRepository
+MonthlyReport --> Report
+ConsoleApp --> HotelService
+ConsoleApp --> CommandHistory
+Main ..> HotelService : wires dependencies
+Main ..> ConsoleApp : launches
+Main *-- MainContext
+AcceptanceRunner ..> Main : test composition root
+AcceptanceRunnerMain ..> AcceptanceRunner
+@enduml

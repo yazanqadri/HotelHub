@@ -1,0 +1,22 @@
+HotelHub console smoke test record
+Environment: Java 17, project directory /mnt/data/HotelHub_Final
+
+Test 1 - Receptionist role
+Input sequence: select Receptionist, list rooms, return, exit.
+Observed menu: RECEPTIONIST: 1 Rooms | 2 Create booking | 3 Pay | 4 Check-in | 5 Check-out | 6 Cancel | 7 No-show | 8 Bookings | 9 Undo | 10 Redo | 0 Back
+Observed result: room inventory displayed; application returned to role selection and exited cleanly.
+
+Test 2 - Housekeeping role
+Input sequence: select Housekeeping, list tasks, return, exit.
+Observed menu: HOUSEKEEPING: 1 List tasks | 2 Mark room cleaned | 0 Back
+Observed result: task list displayed; application returned to role selection and exited cleanly.
+
+Test 3 - Manager role
+Input sequence: select Manager, request monthly report for 2027-03, return, exit.
+Observed menu: MANAGER: 1 Pricing policy | 2 Payment provider | 3 Monthly report | 4 Audit log | 0 Back
+Observed output: Occupancy rate: 0.00%; Revenue: 0.00 USD; report exported to monthly-report-2027-03.txt.
+This smoke test used an empty in-memory repository. Paid revenue and text export with a real booking are separately tested by acceptance check X7.
+
+Test 4 - Acceptance runner through top-level menu
+Input sequence: select Run acceptance scenarios, then exit.
+Observed result: Acceptance result: 34 PASS, 0 FAIL, total 34.

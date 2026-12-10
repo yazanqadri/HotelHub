@@ -1,0 +1,90 @@
+@startuml HotelHub-Patterns
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+package "Factory Method" {
+ interface RoomFactory
+ class SingleRoomFactory
+ class DoubleRoomFactory
+ class SuiteRoomFactory
+ class RoomLoader
+ RoomFactory <|.. SingleRoomFactory
+ RoomFactory <|.. DoubleRoomFactory
+ RoomFactory <|.. SuiteRoomFactory
+ RoomLoader ..> RoomFactory : injected registry
+}
+package "Builder" {
+ class BookingBuilder
+ class BookingDraft
+ BookingBuilder ..> BookingDraft : build()
+}
+package "Strategy + Decorator" {
+ interface PricingStrategy
+ class StandardPricing
+ class RamadanPricing
+ interface RefundStrategy
+ class StandardRefundStrategy
+ interface PriceCalculator
+ class RoomPrice
+ abstract class ExtraDecorator
+ class ExtraBedDecorator
+ class AirportPickupDecorator
+ class LateCheckoutDecorator
+ PricingStrategy <|.. StandardPricing
+ PricingStrategy <|.. RamadanPricing
+ RefundStrategy <|.. StandardRefundStrategy
+ PriceCalculator <|.. RoomPrice
+ PriceCalculator <|.. ExtraDecorator
+ ExtraDecorator <|-- ExtraBedDecorator
+ ExtraDecorator <|-- AirportPickupDecorator
+ ExtraDecorator <|-- LateCheckoutDecorator
+}
+package "Adapter" {
+ interface PaymentGateway
+ class PayFastAdapter
+ class GlobalPayAdapter
+ PaymentGateway <|.. PayFastAdapter
+ PaymentGateway <|.. GlobalPayAdapter
+}
+package "State" {
+ interface BookingState
+ class PendingState
+ class ConfirmedState
+ class CheckedInState
+ class CheckedOutState
+ class CancelledState
+ class NoShowState
+ BookingState <|.. PendingState
+ BookingState <|.. ConfirmedState
+ BookingState <|.. CheckedInState
+ BookingState <|.. CheckedOutState
+ BookingState <|.. CancelledState
+ BookingState <|.. NoShowState
+}
+package "Observer" {
+ interface BookingObserver
+ class EventBus
+ class EmailObserver
+ class SmsObserver
+ class HousekeepingObserver
+ class AuditObserver
+ BookingObserver <|.. EmailObserver
+ BookingObserver <|.. SmsObserver
+ BookingObserver <|.. HousekeepingObserver
+ BookingObserver <|.. AuditObserver
+ EventBus o-- "0..*" BookingObserver
+}
+package "Command" {
+ interface Command
+ class CreateBookingCommand
+ class CheckInCommand
+ class CheckOutCommand
+ class CancelBookingCommand
+ class CommandHistory
+ Command <|.. CreateBookingCommand
+ Command <|.. CheckInCommand
+ Command <|.. CheckOutCommand
+ Command <|.. CancelBookingCommand
+ CommandHistory o-- "0..*" Command
+}
+@enduml

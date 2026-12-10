@@ -1,0 +1,51 @@
+digraph HotelHub {
+  graph [rankdir=LR, bgcolor="white", splines=ortho, nodesep=0.35, ranksep=0.55, fontname="DejaVu Sans", fontsize=18, labelloc=t, label="HotelHub - Class / Package Overview"];
+  node [shape=record, style="rounded,filled", fillcolor="#f8fafc", color="#475569", fontname="DejaVu Sans", fontsize=9, margin="0.08,0.05"];
+  edge [color="#64748b", arrowsize=0.7, fontname="DejaVu Sans", fontsize=8];
+  subgraph cluster_domain { label="com.hotelhub.domain (Domain.java)"; color="#94a3b8"; style=rounded;
+    domain [label="{Domain utility holder|Money · Email · DateRange · Guest|Room (abstract) · SingleRoom · DoubleRoom · SuiteRoom|Booking · BookingBuilder · BookingDraft|BookingState · PendingState · ConfirmedState|CheckedInState · CheckedOutState · CancelledState · NoShowState|Membership · RoomStatus · BookingStatus · BookingAction|HotelHubException + 6 specific exceptions}"];
+  }
+  subgraph cluster_factory { label="com.hotelhub.factory"; color="#94a3b8"; style=rounded;
+    factory [label="{RoomLoading utility holder|RoomFactory interface|SingleRoomFactory · DoubleRoomFactory · SuiteRoomFactory|RoomLoader}"];
+  }
+  subgraph cluster_pricing { label="com.hotelhub.pricing"; color="#94a3b8"; style=rounded;
+    pricing [label="{Pricing utility holder|PriceCalculator · RoomPrice · ExtraDecorator|ExtraBedDecorator · AirportPickupDecorator|LateCheckoutDecorator|PricingStrategy · StandardPricing · RamadanPricing|RefundStrategy · StandardRefundStrategy}"];
+  }
+  subgraph cluster_payment { label="com.hotelhub.payment"; color="#94a3b8"; style=rounded;
+    payment [label="{Payments utility holder|PaymentGateway interface|PayFastAdapter · GlobalPayAdapter|GatewayRegistry · PaymentDeclinedException}"];
+  }
+  subgraph cluster_notifications { label="com.hotelhub.notification"; color="#94a3b8"; style=rounded;
+    notification [label="{Notifications utility holder|BookingEvent · BookingObserver · EventBus|EmailObserver · SmsObserver|HousekeepingObserver · AuditObserver}"];
+  }
+  subgraph cluster_repository { label="com.hotelhub.repository"; color="#94a3b8"; style=rounded;
+    repository [label="{Repositories utility holder|BookingRepository · InMemoryBookingRepository|RoomRepository · InMemoryRoomRepository|HousekeepingRepository · InMemoryHousekeepingRepository|HousekeepingTask · TaskStatus}"];
+  }
+  subgraph cluster_service { label="com.hotelhub.service"; color="#94a3b8"; style=rounded; service [label="{HotelService|Booking / payment / lifecycle / housekeeping use cases|Constructor-injected repositories, clock, observers, policies and gateways}"]; }
+  subgraph cluster_command { label="com.hotelhub.command"; color="#94a3b8"; style=rounded; command [label="{Commands utility holder|Command interface|CreateBookingCommand · CheckInCommand|CheckOutCommand · CancelBookingCommand|CommandHistory (Invoker)}"]; }
+  subgraph cluster_report { label="com.hotelhub.report"; color="#94a3b8"; style=rounded; report [label="{MonthlyReport|Report value record|Occupancy, revenue, text export}"]; }
+  subgraph cluster_ui { label="com.hotelhub.ui"; color="#94a3b8"; style=rounded; ui [label="{ConsoleApp|Receptionist · Housekeeping · Manager menus}"]; }
+  subgraph cluster_root { label="com.hotelhub"; color="#94a3b8"; style=rounded; root [label="{Main (composition root)|Main.Context record|AcceptanceRunner · AcceptanceRunnerMain}"]; }
+  subgraph cluster_sdk { label="com.thirdparty (supplied SDK; unmodified)"; color="#cbd5e1"; style="rounded,dashed"; sdk [label="{PayFastClient|GlobalPayGateway|GlobalPayGateway.GlobalPayException}"]; }
+  root -> factory [label="registers factories"];
+  root -> payment [label="creates adapters"];
+  root -> notification [label="subscribes listeners"];
+  root -> repository [label="creates in-memory stores"];
+  root -> service [label="wires dependencies"];
+  factory -> domain [label="creates Room subclasses"];
+  pricing -> domain [label="calculates Booking Money"];
+  payment -> domain [label="stored on paid Booking"];
+  payment -> sdk [label="adapts supplied SDKs"];
+  notification -> repository [label="checkout creates task"];
+  service -> domain [label="uses model / state"];
+  service -> repository;
+  service -> pricing;
+  service -> payment;
+  service -> notification;
+  command -> service;
+  report -> repository;
+  ui -> service;
+  ui -> command;
+  ui -> report;
+  root -> ui [label="launches"];
+  root -> command [style=dashed, label="acceptance runner verifies"];
+}

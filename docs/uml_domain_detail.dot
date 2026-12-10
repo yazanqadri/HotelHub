@@ -1,0 +1,28 @@
+digraph DomainDetail {
+ graph [rankdir=TB, bgcolor="white", splines=ortho, nodesep=0.25, ranksep=0.42, fontname="DejaVu Sans", labelloc=t, label="HotelHub Domain Model - Main Attributes and Operations"];
+ node [shape=record, style="rounded,filled", fillcolor="#f8fafc", color="#475569", fontname="DejaVu Sans", fontsize=8, margin="0.06,0.04"];
+ edge [color="#64748b", arrowsize=0.65, fontname="DejaVu Sans", fontsize=8];
+ Money [label="{Domain.Money Value Object|-amount: BigDecimal|+of(value): Money\l+add(other): Money\l}"];
+ Email [label="{Domain.Email Value Object|-value: String|+toString(): String\l}"];
+ DateRange [label="{Domain.DateRange Value Object|-checkIn: LocalDate\l-checkOut: LocalDate|+nights(): long\l+overlaps(other): boolean\l+nightsWithin(period): long\l}"];
+ Guest [label="{Domain.Guest|-name: String\l-email: Email\l-phone: Optional<String>\l-membership: Membership|+accessors()\l}"];
+ Room [label="{Domain.Room (abstract)|-number: int\l-status: RoomStatus|+markOccupied(): void\l+markDirty(): void\l+markAvailable(): void\l+canCheckIn(): boolean\l+nightlyCharge(): BigDecimal\l}"];
+ SingleRoom [label="{Domain.SingleRoom|+typeName(): String\l+nightlyCharge(): BigDecimal\l}"];
+ DoubleRoom [label="{Domain.DoubleRoom|+typeName(): String\l+nightlyCharge(): BigDecimal\l}"];
+ SuiteRoom [label="{Domain.SuiteRoom|+typeName(): String\l+nightlyCharge(): BigDecimal\l+oneTimeCharge(): BigDecimal\l}"];
+ Booking [label="{Domain.Booking|-id: long\l-guest: Guest\l-room: Room\l-dates: DateRange\l-total: Money\l-pricingPolicy: String\l-extras: Set of String\l-state: BookingState\l-provider: optional PaymentGateway\l-refund: Money|+require(action): void\l+apply(action): void\l+recordPayment(...): void\l+recordRefund(...): void\l}"];
+ State [label="{Domain.BookingState State|+next(action, previous): BookingStatus\l+allows(action): boolean\l+reservesRoom(): boolean\l+includedInRevenue(): boolean\l+includedInOccupancy(): boolean\l}"];
+ StateClasses [label="{Concrete states|PendingState · ConfirmedState · CheckedInState\lCheckedOutState · CancelledState · NoShowState\lCancelledState stores previousStatus for undo\l}"];
+ Membership [label="{Membership enum|REGULAR · SILVER · GOLD}"];
+ RoomStatus [label="{RoomStatus enum|AVAILABLE · OCCUPIED · DIRTY · MAINTENANCE}"];
+ PaymentGateway [label="{PaymentGateway interface|original payment adapter · refund}"];
+ BookingBuilder [label="{Domain.BookingBuilder Builder|-guest, room, dates\l-extraBed, pickup, lateCheckout\l-specialRequests|+build(): BookingDraft\l}"];
+ Room -> SingleRoom [arrowhead=empty]; Room -> DoubleRoom [arrowhead=empty]; Room -> SuiteRoom [arrowhead=empty];
+ Booking -> Guest [label="1"]; Booking -> Room [label="1"]; Booking -> DateRange [label="1"]; Booking -> Money [label="1 total"];
+ Booking -> State [dir=both, arrowtail=diamond, arrowhead=vee, label="1 active state"];
+ State -> StateClasses [arrowhead=empty];
+ Guest -> Membership [label="1"];
+ Room -> RoomStatus [label="1"];
+ Booking -> PaymentGateway [label="0..1"];
+ BookingBuilder -> Booking [style=dashed,label="builds validated draft"];
+}

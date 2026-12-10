@@ -1,0 +1,207 @@
+@startuml HotelHub-Overview
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+package "com.hotelhub.domain" {
+  class Domain <<utility holder>>
+  class "Domain.Money" as Money <<Value Object>>
+  class "Domain.Email" as Email <<Value Object>>
+  class "Domain.DateRange" as DateRange <<Value Object>>
+  class "Domain.Guest" as Guest
+  abstract class "Domain.Room" as Room
+  class "Domain.SingleRoom" as SingleRoom
+  class "Domain.DoubleRoom" as DoubleRoom
+  class "Domain.SuiteRoom" as SuiteRoom
+  class "Domain.Booking" as Booking
+  class "Domain.BookingBuilder" as BookingBuilder <<Builder>>
+  class "Domain.BookingDraft" as BookingDraft
+  interface "Domain.BookingState" as BookingState <<State>>
+  class "Domain.PendingState" as PendingState
+  class "Domain.ConfirmedState" as ConfirmedState
+  class "Domain.CheckedInState" as CheckedInState
+  class "Domain.CheckedOutState" as CheckedOutState
+  class "Domain.CancelledState" as CancelledState
+  class "Domain.NoShowState" as NoShowState
+  enum "Domain.Membership" as Membership
+  enum "Domain.RoomStatus" as RoomStatus
+  enum "Domain.BookingStatus" as BookingStatus
+  enum "Domain.BookingAction" as BookingAction
+  class "Domain.HotelHubException" as HotelHubException
+  class "Domain.InvalidEmailException" as InvalidEmailException
+  class "Domain.InvalidDateRangeException" as InvalidDateRangeException
+  class "Domain.RoomNotAvailableException" as RoomNotAvailableException
+  class "Domain.InvalidStateTransitionException" as InvalidStateTransitionException
+  class "Domain.BookingNotFoundException" as BookingNotFoundException
+  class "Domain.HousekeepingTaskNotFoundException" as HousekeepingTaskNotFoundException
+}
+package "com.hotelhub.factory" {
+  class RoomLoading <<utility holder>>
+  interface "RoomLoading.RoomFactory" as RoomFactory <<Factory Method>>
+  class "RoomLoading.SingleRoomFactory" as SingleRoomFactory
+  class "RoomLoading.DoubleRoomFactory" as DoubleRoomFactory
+  class "RoomLoading.SuiteRoomFactory" as SuiteRoomFactory
+  class "RoomLoading.RoomLoader" as RoomLoader
+}
+package "com.hotelhub.pricing" {
+  class Pricing <<utility holder>>
+  interface "Pricing.PriceCalculator" as PriceCalculator <<Decorator Component>>
+  class "Pricing.RoomPrice" as RoomPrice
+  abstract class "Pricing.ExtraDecorator" as ExtraDecorator
+  class "Pricing.ExtraBedDecorator" as ExtraBedDecorator
+  class "Pricing.AirportPickupDecorator" as AirportPickupDecorator
+  class "Pricing.LateCheckoutDecorator" as LateCheckoutDecorator
+  interface "Pricing.PricingStrategy" as PricingStrategy <<Strategy>>
+  class "Pricing.StandardPricing" as StandardPricing
+  class "Pricing.RamadanPricing" as RamadanPricing
+  interface "Pricing.RefundStrategy" as RefundStrategy <<Strategy>>
+  class "Pricing.StandardRefundStrategy" as StandardRefundStrategy
+}
+package "com.hotelhub.payment" {
+  class Payments <<utility holder>>
+  interface "Payments.PaymentGateway" as PaymentGateway <<Adapter Target>>
+  class "Payments.PayFastAdapter" as PayFastAdapter <<Adapter>>
+  class "Payments.GlobalPayAdapter" as GlobalPayAdapter <<Adapter>>
+  class "Payments.GatewayRegistry" as GatewayRegistry
+  class "Payments.PaymentDeclinedException" as PaymentDeclinedException
+}
+package "com.hotelhub.notification" {
+  class Notifications <<utility holder>>
+  interface "Notifications.BookingObserver" as BookingObserver <<Observer>>
+  class "Notifications.BookingEvent" as BookingEvent
+  class "Notifications.EventBus" as EventBus <<Subject>>
+  class "Notifications.EmailObserver" as EmailObserver
+  class "Notifications.SmsObserver" as SmsObserver
+  class "Notifications.HousekeepingObserver" as HousekeepingObserver
+  class "Notifications.AuditObserver" as AuditObserver
+}
+package "com.hotelhub.repository" {
+  class Repositories <<utility holder>>
+  interface "Repositories.BookingRepository" as BookingRepository
+  class "Repositories.InMemoryBookingRepository" as InMemoryBookingRepository
+  interface "Repositories.RoomRepository" as RoomRepository
+  class "Repositories.InMemoryRoomRepository" as InMemoryRoomRepository
+  interface "Repositories.HousekeepingRepository" as HousekeepingRepository
+  class "Repositories.InMemoryHousekeepingRepository" as InMemoryHousekeepingRepository
+  class "Repositories.HousekeepingTask" as HousekeepingTask
+  enum "Repositories.TaskStatus" as TaskStatus
+}
+package "com.hotelhub.service" { class HotelService }
+package "com.hotelhub.command" {
+  class Commands <<utility holder>>
+  interface "Commands.Command" as Command <<Command>>
+  class "Commands.CreateBookingCommand" as CreateBookingCommand
+  class "Commands.CheckInCommand" as CheckInCommand
+  class "Commands.CheckOutCommand" as CheckOutCommand
+  class "Commands.CancelBookingCommand" as CancelBookingCommand
+  class "Commands.CommandHistory" as CommandHistory <<Invoker>>
+}
+package "com.hotelhub.report" {
+  class MonthlyReport
+  class "MonthlyReport.Report" as Report
+}
+package "com.hotelhub.ui" { class ConsoleApp }
+package "com.hotelhub" {
+  class Main <<Composition Root>>
+  class "Main.Context" as MainContext <<record>>
+  class AcceptanceRunner
+  class AcceptanceRunnerMain
+}
+
+Room <|-- SingleRoom
+Room <|-- DoubleRoom
+Room <|-- SuiteRoom
+BookingState <|.. PendingState
+BookingState <|.. ConfirmedState
+BookingState <|.. CheckedInState
+BookingState <|.. CheckedOutState
+BookingState <|.. CancelledState
+BookingState <|.. NoShowState
+Booking *-- BookingState
+Booking --> Guest : 1
+Guest "1" <-- "0..*" Booking : booking history
+Booking --> Room : 1
+Room "1" <-- "0..*" Booking : reservations
+Booking *-- DateRange : 1
+Booking *-- Money : 1
+Booking --> PaymentGateway : 0..1
+BookingBuilder ..> BookingDraft
+BookingBuilder ..> Booking
+RoomFactory <|.. SingleRoomFactory
+RoomFactory <|.. DoubleRoomFactory
+RoomFactory <|.. SuiteRoomFactory
+RoomLoader ..> RoomFactory : registry
+RoomLoader ..> Room
+PriceCalculator <|.. RoomPrice
+PriceCalculator <|.. ExtraDecorator
+ExtraDecorator <|-- ExtraBedDecorator
+ExtraDecorator <|-- AirportPickupDecorator
+ExtraDecorator <|-- LateCheckoutDecorator
+PricingStrategy <|.. StandardPricing
+PricingStrategy <|.. RamadanPricing
+RefundStrategy <|.. StandardRefundStrategy
+PaymentGateway <|.. PayFastAdapter
+PaymentGateway <|.. GlobalPayAdapter
+GatewayRegistry o-- PaymentGateway : 2 providers
+BookingObserver <|.. EmailObserver
+BookingObserver <|.. SmsObserver
+BookingObserver <|.. HousekeepingObserver
+BookingObserver <|.. AuditObserver
+EventBus o-- "0..*" BookingObserver
+EventBus ..> BookingEvent
+BookingRepository <|.. InMemoryBookingRepository
+RoomRepository <|.. InMemoryRoomRepository
+HousekeepingRepository <|.. InMemoryHousekeepingRepository
+InMemoryBookingRepository o-- "0..*" Booking
+InMemoryRoomRepository o-- "1..*" Room
+InMemoryHousekeepingRepository o-- "0..*" HousekeepingTask
+HousekeepingObserver --> HousekeepingRepository
+HotelService --> BookingRepository
+HotelService --> RoomRepository
+HotelService --> HousekeepingRepository
+HotelService --> EventBus
+HotelService --> GatewayRegistry
+HotelService --> PricingStrategy
+HotelService --> RefundStrategy
+Command <|.. CreateBookingCommand
+Command <|.. CheckInCommand
+Command <|.. CheckOutCommand
+Command <|.. CancelBookingCommand
+CommandHistory o-- "0..*" Command
+CommandHistory --> AuditObserver
+CreateBookingCommand --> HotelService
+CheckInCommand --> HotelService
+CheckOutCommand --> HotelService
+CancelBookingCommand --> HotelService
+MonthlyReport --> BookingRepository
+MonthlyReport --> RoomRepository
+MonthlyReport --> Report
+ConsoleApp --> HotelService
+ConsoleApp --> CommandHistory
+ConsoleApp --> MonthlyReport
+Main ..> RoomLoader
+Main ..> GatewayRegistry
+Main ..> HotelService
+Main ..> ConsoleApp
+AcceptanceRunner ..> Main
+AcceptanceRunnerMain ..> AcceptanceRunner
+Main *-- MainContext
+
+package "com.thirdparty (supplied SDK; unmodified)" {
+  class PayFastClient <<external SDK>>
+  class GlobalPayGateway <<external SDK>>
+  class "GlobalPayGateway.GlobalPayException" as GlobalPayException <<external SDK exception>>
+  GlobalPayGateway +-- GlobalPayException
+}
+PayFastAdapter --> PayFastClient
+GlobalPayAdapter --> GlobalPayGateway
+HotelService ..> PaymentDeclinedException
+PayFastAdapter ..> PaymentDeclinedException
+GlobalPayAdapter ..> PaymentDeclinedException
+
+note bottom of Main
+  Only composition root creates concrete infrastructure:
+  repositories, SDK adapters, observer listeners and factory registry.
+end note
+@enduml
