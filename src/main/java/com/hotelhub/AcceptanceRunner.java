@@ -292,6 +292,15 @@ public final class AcceptanceRunner {
                         b.status() == BookingStatus.CONFIRMED && b.room().status() == RoomStatus.AVAILABLE);
             } catch (Exception e) { throw new RuntimeException(e); }
         });
+        scenario("X11", "cleaning a room without a pending task is rejected", () -> {
+            try {
+                var c = context(mar10);
+                boolean refused = false;
+                try { c.service().cleanRoom(999); }
+                catch (HousekeepingTaskNotFoundException expected) { refused = true; }
+                return yes("unknown room cleaning refused=" + refused, refused);
+            } catch (Exception e) { throw new RuntimeException(e); }
+        });
         scenario("X10", "undo unpaid pending cancellation restores PENDING", () -> {
             try {
                 var c = context(mar1);
