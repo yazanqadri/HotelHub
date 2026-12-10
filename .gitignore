@@ -1,0 +1,6 @@
+target/
+*.class
+monthly-report-*.txt
+.idea/
+.vscode/
+.DS_Store
